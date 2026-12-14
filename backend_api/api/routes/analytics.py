@@ -12,53 +12,57 @@ router = APIRouter()
 
 @router.get("/kpi-history", response_model=KPIHistory)
 def get_kpi_history(db: Session = Depends(get_db)):
-    """Get KPI metrics history."""
+    """Return current KPI values derived from persisted database records."""
     allocations = db.query(Allocation).all()
     faculty_list = db.query(Faculty).all()
-    
-    kpi_points = []
-    
-    # Faculty utilization KPI
-    now = datetime.utcnow()
-    for i in range(7):
-        date = (now - timedelta(days=6-i)).strftime("%Y-%m-%d")
-        kpi_points.append(KPIDataPoint(
-            timestamp=date,
+    sections_list = db.query(Section).all()
+    subjects_list = db.query(Subject).all()
+
+    total_units = sum(subject.units for subject in subjects_list)
+    assigned_units = sum(
+        section.subject.units for section in sections_list if section.assigned
+    )
+    utilization = (
+        (assigned_units / total_units) * 100 if total_units > 0 else 0.0
+    )
+
+    avg_match = (
+        sum(allocation.match_quality for allocation in allocations)
+        / len(allocations)
+        if allocations else 0.0
+    )
+
+    conflicts = sum(
+        1 for allocation in allocations if allocation.conflict_score > 0
+    )
+
+    today = datetime.utcnow().strftime("%Y-%m-%d")
+    kpi_points = [
+        KPIDataPoint(
+            timestamp=today,
             metric_name="faculty_utilization",
-            value=85 + (i * 2) % 10  # Mock data
-        ))
-    
-    # Match quality KPI
-    for i in range(7):
-        date = (now - timedelta(days=6-i)).strftime("%Y-%m-%d")
-        avg_match = (sum(a.match_quality for a in allocations) / len(allocations)
-                    if allocations else 0)
-        kpi_points.append(KPIDataPoint(
-            timestamp=date,
+            value=utilization,
+        ),
+        KPIDataPoint(
+            timestamp=today,
             metric_name="avg_match_quality",
-            value=avg_match * 100
-        ))
-    
-    # Conflict frequency KPI
-    for i in range(7):
-        date = (now - timedelta(days=6-i)).strftime("%Y-%m-%d")
-        conflict_count = sum(1 for a in allocations if a.conflict_score > 0)
-        kpi_points.append(KPIDataPoint(
-            timestamp=date,
+            value=avg_match * 100,
+        ),
+        KPIDataPoint(
+            timestamp=today,
             metric_name="conflict_frequency",
-            value=conflict_count
-        ))
-    
-    metric_summary = {
-        "avg_utilization": 87.5,
-        "avg_match_quality": 0.91,
-        "total_conflicts": sum(1 for a in allocations if a.conflict_score > 0),
-        "faculty_count": len(faculty_list)
-    }
-    
+            value=conflicts,
+        ),
+    ]
+
     return KPIHistory(
         kpi_points=kpi_points,
-        metric_summary=metric_summary
+        metric_summary={
+            "avg_utilization": utilization,
+            "avg_match_quality": avg_match,
+            "total_conflicts": conflicts,
+            "faculty_count": len(faculty_list),
+        },
     )
 
 
