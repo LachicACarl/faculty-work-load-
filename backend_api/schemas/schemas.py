@@ -188,20 +188,30 @@ class OptimizationRequest(BaseModel):
 
 
 class AllocationDetailResponse(BaseModel):
-    """Detail view of a single allocation with faculty and section info."""
+    """Read-only detail view of an allocation with its persisted identifiers."""
+    id: int
     faculty_name: str
     faculty_id: int
+    section_id: int
+    optimization_run_id: str
     section_code: str
     subject_name: str
     subject_code: str
     semester: str
+    schedule_day: Optional[int] = None
+    schedule_start_time: Optional[str] = None
+    schedule_end_time: Optional[str] = None
+    room: Optional[str] = None
     units: int
     match_quality: float
-    match_level: str  # Exact, Partial, Unmatched
+    match_level: str
     workload_balance: float
     conflict_score: float
     explanation: str
     approval_status: str
+
+    class Config:
+        from_attributes = True
 
 
 class OptimizationResponse(BaseModel):

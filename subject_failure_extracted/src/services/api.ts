@@ -20,12 +20,24 @@ export interface OptimizationRequest {
 }
 
 export interface AllocationDetail {
+  id: number;
   faculty_name: string;
+  faculty_id: number;
+  section_id: number;
+  optimization_run_id: string;
   section_code: string;
   subject_name: string;
+  subject_code: string;
+  semester: string;
+  schedule_day: number | null;
+  schedule_start_time: string | null;
+  schedule_end_time: string | null;
+  room: string | null;
   units: number;
   match_quality: number;
   match_level: "Exact" | "Partial" | "Unmatched";
+  workload_balance: number;
+  conflict_score: number;
   explanation: string;
   approval_status: "pending" | "approved" | "flagged";
 }
@@ -83,6 +95,7 @@ export interface FacultyData {
   available: boolean;
 }
 
+<<<<<<< HEAD
 export interface FacultyProfileData extends FacultyData {
   user_id?: number | null;
   created_at?: string;
@@ -91,6 +104,31 @@ export interface FacultyProfileData extends FacultyData {
   availability: AvailabilityData[];
 }
 
+=======
+
+export interface FacultyProfileData extends FacultyData {
+  tenure_status: string;
+  user_id?: number | null;
+  created_at?: string;
+  qualifications: Array<{
+    id: number;
+    faculty_id: number;
+    degree: string;
+    specialization: string;
+    institution: string;
+    year_awarded: number;
+    proficiency_level: number;
+  }>;
+  availability: Array<{
+    id: number;
+    faculty_id: number;
+    day_of_week: number;
+    start_time: string;
+    end_time: string;
+    recurring: boolean;
+  }>;
+}
+>>>>>>> origin/main
 export interface PolicyProfile {
   id: number;
   name: string;
@@ -121,11 +159,72 @@ export interface ScenarioPayload {
   configuration: Record<string, unknown>;
 }
 
-export interface KPIHistory {
+export interface KPIDataPoint {
   timestamp: string;
-  faculty_utilization: number;
-  avg_match_quality: number;
-  conflict_frequency: number;
+  metric_name: "faculty_utilization" | "avg_match_quality" | "conflict_frequency";
+  value: number;
+}
+
+export interface InstitutionalSnapshot {
+  total_faculty: number;
+  total_sections: number;
+  total_subjects: number;
+  faculty_full_time: number;
+  faculty_part_time: number;
+  avg_specialization_match: number;
+  total_workload_units: number;
+  avg_utilization: number;
+  timestamp: string;
+}
+
+export interface SectionData {
+  id: number;
+  subject_id: number;
+  section_code: string;
+  semester: string;
+  schedule_day: number;
+  schedule_start_time: string;
+  schedule_end_time: string;
+  room?: string | null;
+  enrollment: number;
+  assigned: boolean;
+}
+
+
+export interface SubjectRecord {
+  id: number;
+  code: string;
+  name: string;
+  units: number;
+  required_specialization?: string | null;
+  min_class_size: number;
+  max_class_size: number;
+  active: boolean;
+}
+
+export type SectionRecord = SectionData;
+
+export type SubjectCreate = Omit<SubjectRecord, "id">;
+
+export type SectionCreate = Omit<SectionData, "id">;
+export interface ConflictAnalysis {
+  total_conflicts: number;
+  conflicts_by_faculty: Record<string, Array<{
+    section: string;
+    conflict_score: number;
+    details: string;
+  }>>;
+  timestamp: string;
+}
+
+export interface KPIHistory {
+  kpi_points: KPIDataPoint[];
+  metric_summary: {
+    avg_utilization: number;
+    avg_match_quality: number;
+    total_conflicts: number;
+    faculty_count: number;
+  };
 }
 
 // Helper function for API calls
@@ -237,6 +336,7 @@ export async function getPolicyProfiles() {
   return apiCall<PolicyProfile[]>("/api/workload/policy-profiles");
 }
 
+<<<<<<< HEAD
 export async function getScenarios() {
   return apiCall<ScenarioRecord[]>("/api/scenarios/");
 }
@@ -262,6 +362,11 @@ export async function deleteScenario(id: number) {
 }
 export async function getAllocations(runId: string) {
   return apiCall<AllocationDetail[]>(`/api/workload/allocations?run_id=${encodeURIComponent(runId)}`);
+=======
+export async function getAllocations(runId?: string) {
+  const query = runId ? `?run_id=${encodeURIComponent(runId)}` : "";
+  return apiCall<AllocationDetail[]>(`/api/workload/allocations${query}`);
+>>>>>>> origin/main
 }
 
 export async function updateAllocationStatus(
@@ -303,24 +408,45 @@ export async function deleteFaculty(id: number) {
 }
 
 // Curriculum
-export async function getSubjects() {
-  return apiCall("/api/curriculum/subjects");
+export async function getSubjects(): Promise<SubjectRecord[]> {
+  return apiCall<SubjectRecord[]>("/api/curriculum/subjects");
 }
 
+<<<<<<< HEAD
 export async function getSections(semester?: string) {
   const url = semester
     ? `/api/curriculum/sections?semester=${encodeURIComponent(semester)}`
     : "/api/curriculum/sections";
   return apiCall(url);
+=======
+export async function getSections(semester?: string): Promise<SectionRecord[]> {
+  const query = semester
+    ? `?semester=${encodeURIComponent(semester)}`
+    : "";
+  return apiCall<SectionRecord[]>(`/api/curriculum/sections${query}`);
+>>>>>>> origin/main
 }
 
+export async function createSubject(data: SubjectCreate): Promise<SubjectRecord> {
+  return apiCall<SubjectRecord>("/api/curriculum/subjects", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function createSection(data: SectionCreate): Promise<SectionRecord> {
+  return apiCall<SectionRecord>("/api/curriculum/sections", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
 // Analytics
 export async function getKPIHistory() {
-  return apiCall<KPIHistory[]>("/api/analytics/kpi-history");
+  return apiCall<KPIHistory>("/api/analytics/kpi-history");
 }
 
 export async function getConflictAnalysis() {
-  return apiCall("/api/analytics/conflict-analysis");
+  return apiCall<ConflictAnalysis>("/api/analytics/conflict-analysis");
 }
 
 // Reports
@@ -338,8 +464,11 @@ export async function downloadWorkloadSummary() {
 
 // Institutional
 export async function getInstitutionalSnapshot() {
-  return apiCall("/api/institutional/snapshot");
+  return apiCall<InstitutionalSnapshot>("/api/institutional/snapshot");
 }
 
+<<<<<<< HEAD
 
 
+=======
+>>>>>>> origin/main

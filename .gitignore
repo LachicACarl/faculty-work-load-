@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Python
 __pycache__/
 *.py[cod]
@@ -5,12 +6,25 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+=======
+﻿# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments and local configuration
+>>>>>>> origin/main
 .venv/
 venv/
 .env
 .env.*
 !.env.example
 
+<<<<<<< HEAD
 # Runtime databases and backups
 *.db
 *.sqlite
@@ -19,17 +33,32 @@ venv/
 *.sqlite-journal
 
 # Node
+=======
+# Frontend dependencies and generated builds
+>>>>>>> origin/main
 node_modules/
 **/node_modules/
 dist/
 **/dist/
+<<<<<<< HEAD
 coverage/
 
 # IDE / OS
+=======
+.vite/
+**/.vite/
+
+# Local application databases and recovery copies
+/faculty_workload.db
+/db-recovery/
+
+# Editor and operating-system files
+>>>>>>> origin/main
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+<<<<<<< HEAD
 *backup*
 *.bak
 *.log
@@ -37,3 +66,5 @@ apply-faculty-feature.py
 patch_scenario_preview.py
 step16-patch.py
 step16b-patch.py
+=======
+>>>>>>> origin/main

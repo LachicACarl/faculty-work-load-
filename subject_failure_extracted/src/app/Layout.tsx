@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Outlet, NavLink, useNavigate } from "react-router";
 import {
-  LayoutDashboard, Users, FlaskConical, ClipboardCheck,
+  LayoutDashboard, Users, BookOpen, FlaskConical, ClipboardCheck,
   LogOut, Bell, ChevronDown, Cpu,
 } from "lucide-react";
 import { C } from "./shared";
@@ -10,6 +10,7 @@ import { getCachedUser, logout } from "../services/api";
 const NAV = [
   { icon: LayoutDashboard, label: "Dashboard", to: "/dashboard" },
   { icon: Users, label: "Faculty", to: "/dashboard/faculty" },
+  { icon: BookOpen, label: "Curriculum", to: "/dashboard/curriculum" },
   { icon: FlaskConical, label: "Scenario Builder", to: "/dashboard/scenario-builder" },
   { icon: ClipboardCheck, label: "Allocation Review", to: "/dashboard/allocation-review" },
 ];
@@ -26,7 +27,7 @@ export default function Layout() {
   return (
     <div className="flex h-screen overflow-hidden" style={{ fontFamily: "'DM Sans', sans-serif", background: C.bg }}>
 
-      {/* ══ Sidebar ══ */}
+      {/* â•â• Sidebar â•â• */}
       <aside className="flex flex-col flex-shrink-0" style={{ width: 216, background: C.slate }}>
         {/* Brand */}
         <div className="flex items-center gap-3 px-4 py-4 border-b border-white/10">
@@ -71,7 +72,7 @@ export default function Layout() {
         </div>
       </aside>
 
-      {/* ══ Main ══ */}
+      {/* â•â• Main â•â• */}
       <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         {/* Header */}
         <header className="flex items-center justify-between px-6 py-2.5 bg-white border-b border-black/8 flex-shrink-0">
@@ -101,7 +102,7 @@ export default function Layout() {
         </main>
       </div>
 
-      {/* ══ Logout Modal ══ */}
+      {/* â•â• Logout Modal â•â• */}
       {showLogout && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
           <div className="bg-white rounded-2xl shadow-2xl p-6 w-[400px] border border-black/7">
@@ -111,7 +112,7 @@ export default function Layout() {
               </div>
               <div>
                 <h2 className="text-[15px] font-bold" style={{ color: C.slate }}>Confirm Logout</h2>
-                <p className="text-[11px] text-muted-foreground">OFWAS — Workload Allocation System</p>
+                <p className="text-[11px] text-muted-foreground">OFWAS â€” Workload Allocation System</p>
               </div>
             </div>
             <p className="text-[12.5px] text-muted-foreground leading-relaxed mb-5">

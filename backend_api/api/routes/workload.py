@@ -305,26 +305,33 @@ def simulate_optimization(
 
 @router.get("/allocations", response_model=List[AllocationDetailResponse])
 def get_allocations(run_id: str = None, db: Session = Depends(get_db)):
-    """Get allocations from a specific run or latest run."""
+    """Read persisted allocations without changing their status or data."""
     query = db.query(Allocation)
     if run_id:
         query = query.filter(Allocation.optimization_run_id == run_id)
-    
+
     allocations = query.all()
-    
     result = []
+
     for alloc in allocations:
         faculty = alloc.faculty
         section = alloc.section
         subject = section.subject
-        
+
         result.append(AllocationDetailResponse(
+            id=alloc.id,
             faculty_name=faculty.full_name,
             faculty_id=faculty.id,
+            section_id=section.id,
+            optimization_run_id=alloc.optimization_run_id,
             section_code=section.section_code,
             subject_name=subject.name,
             subject_code=subject.code,
             semester=section.semester,
+            schedule_day=section.schedule_day,
+            schedule_start_time=section.schedule_start_time,
+            schedule_end_time=section.schedule_end_time,
+            room=section.room,
             units=subject.units,
             match_quality=alloc.match_quality,
             match_level="Exact" if alloc.match_quality > 0.8 else "Partial" if alloc.match_quality > 0.5 else "Unmatched",
@@ -333,7 +340,7 @@ def get_allocations(run_id: str = None, db: Session = Depends(get_db)):
             explanation=alloc.explanation,
             approval_status=alloc.approval_status
         ))
-    
+
     return result
 
 
