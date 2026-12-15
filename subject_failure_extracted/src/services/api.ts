@@ -95,7 +95,6 @@ export interface FacultyData {
   available: boolean;
 }
 
-<<<<<<< HEAD
 export interface FacultyProfileData extends FacultyData {
   user_id?: number | null;
   created_at?: string;
@@ -104,31 +103,6 @@ export interface FacultyProfileData extends FacultyData {
   availability: AvailabilityData[];
 }
 
-=======
-
-export interface FacultyProfileData extends FacultyData {
-  tenure_status: string;
-  user_id?: number | null;
-  created_at?: string;
-  qualifications: Array<{
-    id: number;
-    faculty_id: number;
-    degree: string;
-    specialization: string;
-    institution: string;
-    year_awarded: number;
-    proficiency_level: number;
-  }>;
-  availability: Array<{
-    id: number;
-    faculty_id: number;
-    day_of_week: number;
-    start_time: string;
-    end_time: string;
-    recurring: boolean;
-  }>;
-}
->>>>>>> origin/main
 export interface PolicyProfile {
   id: number;
   name: string;
@@ -336,7 +310,6 @@ export async function getPolicyProfiles() {
   return apiCall<PolicyProfile[]>("/api/workload/policy-profiles");
 }
 
-<<<<<<< HEAD
 export async function getScenarios() {
   return apiCall<ScenarioRecord[]>("/api/scenarios/");
 }
@@ -360,13 +333,10 @@ export async function deleteScenario(id: number) {
     method: "DELETE",
   });
 }
-export async function getAllocations(runId: string) {
-  return apiCall<AllocationDetail[]>(`/api/workload/allocations?run_id=${encodeURIComponent(runId)}`);
-=======
+
 export async function getAllocations(runId?: string) {
   const query = runId ? `?run_id=${encodeURIComponent(runId)}` : "";
   return apiCall<AllocationDetail[]>(`/api/workload/allocations${query}`);
->>>>>>> origin/main
 }
 
 export async function updateAllocationStatus(
@@ -412,19 +382,11 @@ export async function getSubjects(): Promise<SubjectRecord[]> {
   return apiCall<SubjectRecord[]>("/api/curriculum/subjects");
 }
 
-<<<<<<< HEAD
-export async function getSections(semester?: string) {
-  const url = semester
-    ? `/api/curriculum/sections?semester=${encodeURIComponent(semester)}`
-    : "/api/curriculum/sections";
-  return apiCall(url);
-=======
 export async function getSections(semester?: string): Promise<SectionRecord[]> {
   const query = semester
     ? `?semester=${encodeURIComponent(semester)}`
     : "";
   return apiCall<SectionRecord[]>(`/api/curriculum/sections${query}`);
->>>>>>> origin/main
 }
 
 export async function createSubject(data: SubjectCreate): Promise<SubjectRecord> {
@@ -467,8 +429,3 @@ export async function getInstitutionalSnapshot() {
   return apiCall<InstitutionalSnapshot>("/api/institutional/snapshot");
 }
 
-<<<<<<< HEAD
-
-
-=======
->>>>>>> origin/main

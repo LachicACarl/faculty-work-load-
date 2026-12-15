@@ -6,7 +6,7 @@ import Dashboard from "../pages/Dashboard";
 import FacultyPage from "../pages/Faculty";
 import ScenarioBuilder from "../pages/ScenarioBuilder";
 import AllocationReview from "../pages/AllocationReview";
-<<<<<<< HEAD
+import Curriculum from "../pages/Curriculum";
 import { getCurrentUser } from "../services/api";
 
 function ProtectedLayout() {
@@ -42,9 +42,6 @@ function ProtectedLayout() {
 
   return <Layout />;
 }
-=======
-import Curriculum from "../pages/Curriculum";
->>>>>>> origin/main
 
 export const router = createBrowserRouter([
   {
