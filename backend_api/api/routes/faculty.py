@@ -6,10 +6,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from backend_api.core.database import get_db
+from backend_api.api.routes.auth import require_admin
 from backend_api.models import Faculty, Qualification, Availability
 from backend_api.schemas import FacultyCreate, FacultyResponse, FacultyList
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_admin)])
 
 
 @router.post("/", response_model=FacultyResponse, status_code=status.HTTP_201_CREATED)

@@ -46,10 +46,18 @@ def init_db():
     """Initialize database tables."""
     # Import models to register them with Base
     from backend_api.models import (
-        Faculty, Qualification, Availability,
-        Subject, Section, WorkloadPolicy, Allocation
+        UserSession,
+        Faculty,
+        Qualification,
+        Availability,
+        Subject,
+        Section,
+        WorkloadPolicy,
+        Allocation,
+        Scenario,
     )
-    
+
     # Create all tables
     Base.metadata.create_all(bind=engine)
     print(f"✓ Database tables created/verified at {settings.DATABASE_URL}")
+

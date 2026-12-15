@@ -182,6 +182,8 @@ class OptimizationRequest(BaseModel):
     pt_max_units: Optional[int] = Field(default=None, ge=0)
     overload_limit: Optional[int] = Field(default=None, ge=0)
     specialization_required: Optional[bool] = None
+    consecutive_limit: Optional[int] = Field(default=None, ge=1)
+    utilization_target: Optional[float] = Field(default=None, ge=0.60, le=1.00)
     balance_priority: Optional[float] = Field(default=None, ge=0.0, le=1.0)
 
 
@@ -265,3 +267,47 @@ class InstitutionalSnapshot(BaseModel):
     total_workload_units: int
     avg_utilization: float
     timestamp: datetime
+
+
+
+# Scenario Builder schemas
+class ScenarioCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    configuration: dict
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Scenario name cannot be empty.")
+        return value
+
+
+class ScenarioUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    configuration: Optional[dict] = None
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return value
+        value = value.strip()
+        if not value:
+            raise ValueError("Scenario name cannot be empty.")
+        return value
+
+
+class ScenarioResponse(BaseModel):
+    id: int
+    name: str
+    configuration: dict
+    last_result: Optional[dict] = None
+    last_run_id: Optional[str] = None
+    created_by: int
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True

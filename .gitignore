@@ -30,3 +30,10 @@ coverage/
 .idea/
 .DS_Store
 Thumbs.db
+*backup*
+*.bak
+*.log
+apply-faculty-feature.py
+patch_scenario_preview.py
+step16-patch.py
+step16b-patch.py

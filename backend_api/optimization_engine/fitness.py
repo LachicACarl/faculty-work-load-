@@ -20,6 +20,7 @@ class FitnessEvaluator:
         self.policies = policies
         self.balance_priority = policies.get('balance_priority', 0.7)
         self.specialization_priority = 1.0 - self.balance_priority
+        self.utilization_target = policies.get('utilization_target', 0.85)
     
     def evaluate(self, allocations: List[Tuple[int, int]]) -> float:
         """
@@ -130,7 +131,7 @@ class FitnessEvaluator:
         for faculty_id, workload in faculty_workload.items():
             faculty = self.faculty_specs[faculty_id]
             max_units = faculty['max_units']
-            target_util = 0.85  # Ideal utilization
+            target_util = self.utilization_target
             
             actual_util = workload / max_units if max_units > 0 else 0.0
             

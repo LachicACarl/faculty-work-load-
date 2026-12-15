@@ -23,33 +23,17 @@ router = APIRouter()
 
 @router.get("/policy-profiles", response_model=List[WorkloadPolicyResponse])
 def get_policy_profiles(db: Session = Depends(get_db)):
-    """Get available workload policy profiles."""
-    policies = db.query(WorkloadPolicy).filter(WorkloadPolicy.active == True).all()
-    
-    if not policies:
-        # Create default policy if none exist
-        default_policy = WorkloadPolicy(
-            name="Default Policy",
-            ft_max_units=21,
-            pt_max_units=12,
-            overload_limit=3,
-            specialization_required=True,
-            consecutive_limit=2,
-            balance_priority=0.7,
-            active=True
-        )
-        db.add(default_policy)
-        db.commit()
-        db.refresh(default_policy)
-        return [default_policy]
-    
-    return policies
+    """Return active institutional policies without creating defaults."""
+    return db.query(WorkloadPolicy).filter(
+        WorkloadPolicy.active.is_(True)
+    ).all()
 
 
-@router.post("/optimize", response_model=OptimizationResponse)
-def run_optimization(
+
+def _execute_optimization(
     request: OptimizationRequest,
-    db: Session = Depends(get_db)
+    db: Session,
+    persist_allocations: bool,
 ):
     """Execute the optimization algorithm."""
     run_id = str(uuid.uuid4())
@@ -74,6 +58,16 @@ def run_optimization(
         overload_limit = request.overload_limit if request.overload_limit is not None else policy.overload_limit
         spec_required = request.specialization_required if request.specialization_required is not None else policy.specialization_required
         balance_priority = request.balance_priority if request.balance_priority is not None else policy.balance_priority
+        consecutive_limit = (
+            request.consecutive_limit
+            if request.consecutive_limit is not None
+            else policy.consecutive_limit
+        )
+        utilization_target = (
+            request.utilization_target
+            if request.utilization_target is not None
+            else 0.85
+        )
         
         # Fetch data for optimization
         faculty_list = db.query(Faculty).filter(Faculty.available == True).all()
@@ -146,7 +140,8 @@ def run_optimization(
             "overload_limit": overload_limit,
             "specialization_required": spec_required,
             "balance_priority": balance_priority,
-            "consecutive_limit": policy.consecutive_limit,
+            "consecutive_limit": consecutive_limit,
+            "utilization_target": utilization_target,
         }
         
         # Generate eligible pairs without weakening institutional policy.
@@ -239,24 +234,26 @@ def run_optimization(
                     approval_status="pending",
                 )
             )
-            db.add(
-                Allocation(
-                    faculty_id=faculty_id,
-                    section_id=section_id,
-                    optimization_run_id=run_id,
-                    match_quality=details["match_quality"],
-                    workload_balance=workload_balance,
-                    conflict_score=0.0,
-                    explanation=details["explanation"],
-                    approval_status="pending",
+            if persist_allocations:
+                db.add(
+                    Allocation(
+                        faculty_id=faculty_id,
+                        section_id=section_id,
+                        optimization_run_id=run_id,
+                        match_quality=details["match_quality"],
+                        workload_balance=workload_balance,
+                        conflict_score=0.0,
+                        explanation=details["explanation"],
+                        approval_status="pending",
+                    )
                 )
-            )
 
-        try:
-            db.commit()
-        except Exception:
-            db.rollback()
-            raise
+        if persist_allocations:
+            try:
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
 
         avg_match = (sum(a.match_quality for a in allocations_response) / len(allocations_response)
                     if allocations_response else 0.0)
@@ -285,6 +282,25 @@ def run_optimization(
     except Exception:
         db.rollback()
         raise HTTPException(status_code=500, detail="Workload optimization failed. Check the protected server logs.")
+
+
+@router.post("/optimize", response_model=OptimizationResponse)
+def run_optimization(
+    request: OptimizationRequest,
+    db: Session = Depends(get_db),
+):
+    """Run optimization and persist pending allocations."""
+    return _execute_optimization(request, db, persist_allocations=True)
+
+
+@router.post("/simulate", response_model=OptimizationResponse)
+def simulate_optimization(
+    request: OptimizationRequest,
+    db: Session = Depends(get_db),
+):
+    """Run a non-persisting scenario preview."""
+    return _execute_optimization(request, db, persist_allocations=False)
+
 
 
 @router.get("/allocations", response_model=List[AllocationDetailResponse])
