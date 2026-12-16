@@ -167,8 +167,26 @@ class GeneticAlgorithm:
         
         return mutated
     
+    def get_elites(self, k: int = 5) -> List[Chromosome]:
+        """Return up to k distinct top-ranked chromosomes, best first."""
+        pool = list(self.population)
+        if self.best_chromosome is not None:
+            pool.append(self.best_chromosome)
+        ranked = sorted(pool, key=lambda c: c.fitness, reverse=True)
+        elites, seen = [], set()
+        for c in ranked:
+            key = tuple(sorted(c.allocations))
+            if key in seen:
+                continue
+            seen.add(key)
+            elites.append(c)
+            if len(elites) >= k:
+                break
+        return elites
+
     def evolve(self, fitness_func, eligible_pairs: List[Tuple[int, int]],
-              generation_callback=None) -> Chromosome:
+              generation_callback=None,
+              repair_fn=None) -> Chromosome:
         """
         Execute genetic algorithm evolution loop.
         
@@ -184,6 +202,8 @@ class GeneticAlgorithm:
         self.initialize_population(eligible_pairs, len(set(s for _, s in eligible_pairs)))
         
         for chromosome in self.population:
+            if repair_fn is not None:
+                chromosome.allocations = repair_fn(chromosome.allocations)
             chromosome.fitness = fitness_func(chromosome)
         
         self.best_chromosome = max(self.population, key=lambda c: c.fitness)
@@ -193,7 +213,10 @@ class GeneticAlgorithm:
             new_population = []
             
             # Elitism: keep best
-            new_population.append(Chromosome(allocations=self.best_chromosome.allocations.copy()))
+            new_population.append(Chromosome(
+                allocations=self.best_chromosome.allocations.copy(),
+                fitness=self.best_chromosome.fitness,
+            ))
             
             # Generate rest of population
             while len(new_population) < self.population_size:
@@ -202,6 +225,8 @@ class GeneticAlgorithm:
                 
                 child = self.crossover(parent1, parent2)
                 child = self.mutate(child, eligible_pairs)
+                if repair_fn is not None:
+                    child.allocations = repair_fn(child.allocations)
                 child.fitness = fitness_func(child)
                 
                 new_population.append(child)

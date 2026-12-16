@@ -178,22 +178,43 @@ def _execute_optimization(
             mutation_rate=0.15,
             crossover_rate=0.85,
         )
+        def repair_fn(allocations):
+            return constraint_repair.repair(allocations, eligible_pairs)
+
+        def violation_count(allocations):
+            return len(constraint_repair.detect_violations(allocations))
+
+        # GA with constraint repair on the initial population and every offspring.
         best_ga = ga.evolve(
             fitness_func=lambda chromosome: penalized_fitness(chromosome.allocations),
             eligible_pairs=eligible_pairs,
+            repair_fn=repair_fn,
         )
 
-        repaired = constraint_repair.repair(best_ga.allocations, eligible_pairs)
+        # Refine several distinct GA elites with a hard-constraint-screened Tabu Search.
         feasibility_check = FeasibilityCheck(constraint_repair)
-        ts = TabuSearch(tabu_tenure=10, max_iterations=100)
-        best_solution = ts.refine(
-            initial_solution=repaired,
-            fitness_func=penalized_fitness,
-            eligible_pairs=eligible_pairs,
-        )
+        candidates = []
+        for elite in ga.get_elites(5):
+            ts_candidate = TabuSearch(tabu_tenure=10, max_iterations=100)
+            refined = ts_candidate.refine(
+                initial_solution=repair_fn(elite.allocations),
+                fitness_func=penalized_fitness,
+                eligible_pairs=eligible_pairs,
+                violation_count_fn=violation_count,
+            )
+            candidates.append((penalized_fitness(refined), refined, ts_candidate))
+        candidates.sort(key=lambda item: item[0], reverse=True)
 
-        if not feasibility_check.is_feasible(best_solution):
-            violations = constraint_repair.detect_violations(best_solution)
+        # Final feasibility check with next-ranked fallback.
+        best_solution = None
+        ts = candidates[0][2]
+        for _, refined, ts_candidate in candidates:
+            if feasibility_check.is_feasible(refined):
+                best_solution, ts = refined, ts_candidate
+                break
+
+        if best_solution is None:
+            violations = constraint_repair.detect_violations(candidates[0][1])
             raise HTTPException(
                 status_code=422,
                 detail={

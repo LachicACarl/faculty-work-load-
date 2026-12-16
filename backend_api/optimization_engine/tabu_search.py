@@ -143,7 +143,8 @@ class TabuSearch:
     def refine(self, initial_solution: List[Tuple[int, int]],
               fitness_func,
               eligible_pairs: List[Tuple[int, int]],
-              iteration_callback=None) -> List[Tuple[int, int]]:
+              iteration_callback=None,
+              violation_count_fn=None) -> List[Tuple[int, int]]:
         """
         Execute Tabu Search local refinement.
         
@@ -168,6 +169,14 @@ class TabuSearch:
             # Generate neighborhood
             neighborhood = self.generate_neighborhood(current, eligible_pairs)
             
+            if violation_count_fn is not None:
+                # Hard-constraint screen: reject moves that add violations.
+                current_violations = violation_count_fn(current)
+                neighborhood = [
+                    m for m in neighborhood
+                    if violation_count_fn(self.apply_move(current, m)) <= current_violations
+                ]
+
             if not neighborhood:
                 break
             
