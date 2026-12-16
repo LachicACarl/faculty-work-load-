@@ -281,6 +281,21 @@ class ConstraintRepair:
             workload[faculty_id] = workload.get(faculty_id, 0) + int(
                 self.sections_data[section_id]["units"]
             )
+        # Fill sections the greedy pass left unassigned, using eligible faculty
+        # that satisfy the hard constraints (deterministic order).
+        for section_id in sorted(self.sections_data):
+            if section_id in assigned_sections:
+                continue
+            for faculty_id, candidate_section in eligible_pairs:
+                if candidate_section != section_id:
+                    continue
+                if self._candidate_pair_is_valid(faculty_id, section_id, repaired, workload):
+                    repaired.append((faculty_id, section_id))
+                    assigned_sections.add(section_id)
+                    workload[faculty_id] = workload.get(faculty_id, 0) + int(
+                        self.sections_data[section_id]["units"]
+                    )
+                    break
         self.violations = self.detect_violations(repaired)
         return repaired
 

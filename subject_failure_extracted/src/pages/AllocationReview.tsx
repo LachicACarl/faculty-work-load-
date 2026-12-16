@@ -10,7 +10,7 @@ import {
   SectionHeading,
   Card,
 } from "../app/shared";
-import { getAllocations, downloadWorkloadSummary, AllocationDetail } from "../services/api";
+import { getAllocations, downloadWorkloadSummary, updateAllocationStatus, AllocationDetail } from "../services/api";
 
 type ReviewAllocation = AllocationDetail & {
   displayStatus: ApprovalStatus;
@@ -405,16 +405,61 @@ export default function AllocationReview() {
                 </p>
               </div>
 
-              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
-                <p className="text-[11px] font-semibold text-amber-800">Review actions are disabled</p>
-                <p className="text-[11px] text-amber-700 mt-1">
-                  This integration is currently in read-only verification mode. Approval and flagging have not been enabled.
-                </p>
-              </div>
+              <ReviewActions allocationId={detail.id} status={detail.approval_status} />
             </div>
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+
+function ReviewActions({ allocationId, status }: { allocationId: number; status: string }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const current = status.toLowerCase();
+
+  async function change(next: "pending" | "approved" | "flagged") {
+    setBusy(next);
+    setError(null);
+    try {
+      await updateAllocationStatus(allocationId, next);
+      window.location.reload();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Status update failed.");
+      setBusy(null);
+    }
+  }
+
+  const base = "px-3 py-2 rounded-xl border text-[12px] font-medium disabled:opacity-50";
+  return (
+    <div className="rounded-xl border border-border p-3">
+      <p className="text-[11px] font-semibold mb-2">Review actions</p>
+      <div className="flex flex-wrap gap-2">
+        <button
+          className={base + " border-emerald-300 bg-emerald-50 text-emerald-800"}
+          disabled={busy !== null || current === "approved"}
+          onClick={() => change("approved")}
+        >
+          Approve
+        </button>
+        <button
+          className={base + " border-amber-300 bg-amber-50 text-amber-800"}
+          disabled={busy !== null || current === "flagged"}
+          onClick={() => change("flagged")}
+        >
+          Flag
+        </button>
+        <button
+          className={base + " border-border bg-white"}
+          disabled={busy !== null || current === "pending"}
+          onClick={() => change("pending")}
+        >
+          Reset to pending
+        </button>
+      </div>
+      {error && <p className="text-[11px] text-red-700 mt-2">{error}</p>}
     </div>
   );
 }

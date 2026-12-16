@@ -1,7 +1,6 @@
 """Database connection and session management."""
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker, declarative_base
-from sqlalchemy.pool import StaticPool
 from typing import Generator
 
 from backend_api.core.config import settings
@@ -12,7 +11,6 @@ if settings.DATABASE_URL.startswith("sqlite"):
     engine = create_engine(
         settings.DATABASE_URL,
         connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
     )
 else:
     # PostgreSQL configuration for production

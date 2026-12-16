@@ -165,6 +165,13 @@ def _execute_optimization(
             )
 
         fitness_eval = FitnessEvaluator(faculty_specs, sections_data, policies_dict)
+
+        def penalized_fitness(allocations):
+            # Feasibility dominates the objective: each hard-constraint violation
+            # (including an unassigned section) outweighs any quality gain.
+            return fitness_eval.evaluate(allocations) - 100.0 * len(
+                constraint_repair.detect_violations(allocations)
+            )
         ga = GeneticAlgorithm(
             population_size=30,
             generations=50,
@@ -172,7 +179,7 @@ def _execute_optimization(
             crossover_rate=0.85,
         )
         best_ga = ga.evolve(
-            fitness_func=lambda chromosome: fitness_eval.evaluate(chromosome.allocations),
+            fitness_func=lambda chromosome: penalized_fitness(chromosome.allocations),
             eligible_pairs=eligible_pairs,
         )
 
@@ -181,7 +188,7 @@ def _execute_optimization(
         ts = TabuSearch(tabu_tenure=10, max_iterations=100)
         best_solution = ts.refine(
             initial_solution=repaired,
-            fitness_func=fitness_eval.evaluate,
+            fitness_func=penalized_fitness,
             eligible_pairs=eligible_pairs,
         )
 
@@ -219,6 +226,9 @@ def _execute_optimization(
             workload_balance = min(1.0, total_units_by_faculty[faculty_id] / capacity)
             allocations_response.append(
                 AllocationDetailResponse(
+                    id=0,
+                    section_id=section_id,
+                    optimization_run_id=str(run_id),
                     faculty_name=fac["full_name"],
                     faculty_id=faculty_id,
                     section_code=sec["section_code"],
