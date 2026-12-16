@@ -45,7 +45,8 @@ def seed_demo_data():
                 "tenure_status": "tenured",
                 "max_units": 21,
                 "qualifications": [
-                    {"degree": "PhD", "specialization": "Machine Learning", "institution": "MIT", "year_awarded": 2010}
+                    {"degree": "PhD", "specialization": "Machine Learning", "institution": "MIT", "year_awarded": 2010},
+                    {"degree": "MS", "specialization": "Web Development", "institution": "MIT", "year_awarded": 2012}
                 ],
                 "availability": [
                     {"day_of_week": 0, "start_time": "08:00", "end_time": "12:00"},
@@ -59,11 +60,14 @@ def seed_demo_data():
                 "tenure_status": "tenured",
                 "max_units": 21,
                 "qualifications": [
-                    {"degree": "MS", "specialization": "Web Development", "institution": "Stanford", "year_awarded": 2008}
+                    {"degree": "MS", "specialization": "Web Development", "institution": "Stanford", "year_awarded": 2008},
+                    {"degree": "MS", "specialization": "Databases", "institution": "Stanford", "year_awarded": 2009},
+                    {"degree": "MS", "specialization": "Data Science", "institution": "Stanford", "year_awarded": 2011}
                 ],
                 "availability": [
                     {"day_of_week": 1, "start_time": "09:00", "end_time": "13:00"},
                     {"day_of_week": 3, "start_time": "14:00", "end_time": "17:00"},
+                    {"day_of_week": 2, "start_time": "18:00", "end_time": "21:00"},
                     {"day_of_week": 0, "start_time": "08:00", "end_time": "12:00"},
                     {"day_of_week": 2, "start_time": "14:00", "end_time": "18:00"},
                 ]
@@ -90,12 +94,14 @@ def seed_demo_data():
                 "tenure_status": "non-tenured",
                 "max_units": 21,
                 "qualifications": [
-                    {"degree": "MS", "specialization": "Data Science", "institution": "CMU", "year_awarded": 2018}
+                    {"degree": "MS", "specialization": "Data Science", "institution": "CMU", "year_awarded": 2018},
+                    {"degree": "MS", "specialization": "Machine Learning", "institution": "CMU", "year_awarded": 2019}
                 ],
                 "availability": [
                     {"day_of_week": 1, "start_time": "08:00", "end_time": "12:00"},
                     {"day_of_week": 4, "start_time": "14:00", "end_time": "18:00"},
                     {"day_of_week": 3, "start_time": "14:00", "end_time": "18:00"},
+                    {"day_of_week": 0, "start_time": "08:00", "end_time": "12:00"},
                 ]
             },
         ]
