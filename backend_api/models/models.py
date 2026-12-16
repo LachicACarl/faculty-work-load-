@@ -1,5 +1,5 @@
 """SQLAlchemy ORM models for Faculty Workload System."""
-from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey, Table
+from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey, Table, JSON
 from sqlalchemy.orm import relationship
 from datetime import datetime
 
@@ -141,3 +141,35 @@ class Allocation(Base):
     
     faculty = relationship("Faculty", back_populates="allocations")
     section = relationship("Section", back_populates="allocation")
+
+class UserSession(Base):
+    """Server-side authentication session; raw session tokens are never stored."""
+    __tablename__ = "user_sessions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    token_hash = Column(String(64), nullable=False, unique=True, index=True)
+    csrf_token_hash = Column(String(64), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    expires_at = Column(DateTime, nullable=False, index=True)
+    revoked_at = Column(DateTime, nullable=True)
+
+
+
+class Scenario(Base):
+    """Saved workload optimization scenario configuration and results."""
+    __tablename__ = "scenarios"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(120), nullable=False)
+    configuration = Column(JSON, nullable=False)
+    last_result = Column(JSON, nullable=True)
+    last_run_id = Column(String, nullable=True, index=True)
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(
+        DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+        nullable=False,
+    )

@@ -1,19 +1,36 @@
-import { useState, type FormEvent } from "react";
+﻿import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router";
 import { Cpu, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { C } from "../app/shared";
+import { login } from "../services/api";
 
 export default function Login() {
   const [identity, setIdentity] = useState("");
   const [password, setPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const navigate = useNavigate();
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setPassword("");
-    setFeedback(
-      "Authentication is not configured. OFWAS did not send or verify these credentials. Do not enter your real password on this preview page."
-    );
+    setFeedback("");
+    setSubmitting(true);
+
+    try {
+      await login(identity.trim(), password);
+      setPassword("");
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      setFeedback(
+        error instanceof Error
+          ? error.message
+          : "Unable to sign in. Please check your credentials and try again."
+      );
+      setPassword("");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -23,20 +40,11 @@ export default function Login() {
         className="relative flex min-h-[250px] flex-col justify-between overflow-hidden px-7 py-8 text-white sm:px-12 sm:py-10 lg:min-h-screen lg:px-16 lg:py-14"
         style={{ background: C.slate }}
       >
-        <div
-          aria-hidden="true"
-          className="absolute -right-28 -top-28 h-80 w-80 rounded-full border-[48px] border-white/5"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -bottom-36 -left-24 h-80 w-80 rounded-full bg-teal-500/10 blur-2xl"
-        />
+        <div aria-hidden="true" className="absolute -right-28 -top-28 h-80 w-80 rounded-full border-[48px] border-white/5" />
+        <div aria-hidden="true" className="absolute -bottom-36 -left-24 h-80 w-80 rounded-full bg-teal-500/10 blur-2xl" />
 
         <div className="relative z-10 flex items-center gap-3">
-          <span
-            className="flex h-11 w-11 items-center justify-center rounded-xl"
-            style={{ background: C.teal }}
-          >
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl" style={{ background: C.teal }}>
             <Cpu size={21} aria-hidden="true" />
           </span>
           <span>
@@ -58,7 +66,7 @@ export default function Login() {
         </div>
 
         <p className="relative z-10 text-xs text-white/45">
-          Local development interface
+          Secure administrator access
         </p>
       </section>
 
@@ -77,15 +85,8 @@ export default function Login() {
             Sign in
           </h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            Use your institutional account when authentication becomes available.
+            Sign in using your registered administrator username or email.
           </p>
-
-          <div
-            role="note"
-            className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950"
-          >
-            Authentication is not configured. This is a UI preview; do not enter a real password. The dashboard and API are not protected by this page.
-          </div>
 
           {feedback && (
             <p
@@ -99,18 +100,11 @@ export default function Login() {
 
           <form onSubmit={handleSubmit} className="mt-7 space-y-5">
             <div>
-              <label
-                htmlFor="ofwas-identity"
-                className="mb-2 block text-sm font-medium text-slate-800"
-              >
+              <label htmlFor="ofwas-identity" className="mb-2 block text-sm font-medium text-slate-800">
                 Email or username
               </label>
               <div className="relative">
-                <Mail
-                  aria-hidden="true"
-                  size={18}
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                />
+                <Mail aria-hidden="true" size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   id="ofwas-identity"
                   name="username"
@@ -119,25 +113,18 @@ export default function Login() {
                   required
                   value={identity}
                   onChange={(event) => setIdentity(event.target.value)}
-                  placeholder="name@institution.edu"
+                  placeholder="Enter email or username"
                   className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-11 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-teal-600 focus:ring-4 focus:ring-teal-600/10"
                 />
               </div>
             </div>
 
             <div>
-              <label
-                htmlFor="ofwas-password"
-                className="mb-2 block text-sm font-medium text-slate-800"
-              >
+              <label htmlFor="ofwas-password" className="mb-2 block text-sm font-medium text-slate-800">
                 Password
               </label>
               <div className="relative">
-                <LockKeyhole
-                  aria-hidden="true"
-                  size={18}
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                />
+                <LockKeyhole aria-hidden="true" size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   id="ofwas-password"
                   name="password"
@@ -156,26 +143,23 @@ export default function Login() {
                   aria-pressed={passwordVisible}
                   className="absolute right-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
                 >
-                  {passwordVisible ? (
-                    <EyeOff size={18} aria-hidden="true" />
-                  ) : (
-                    <Eye size={18} aria-hidden="true" />
-                  )}
+                  {passwordVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                 </button>
               </div>
             </div>
 
             <button
               type="submit"
-              className="w-full rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-700/25"
+              disabled={submitting}
+              className="w-full rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-700/25"
               style={{ background: C.slate }}
             >
-              Sign in
+              {submitting ? "Signing in..." : "Sign in"}
             </button>
           </form>
 
           <p className="mt-6 text-center text-xs leading-5 text-slate-500">
-            Sign-in is unavailable until an approved authentication service is connected. This page does not send credentials to a server or authenticate users.
+            Authorized administrator access only.
           </p>
         </div>
       </section>

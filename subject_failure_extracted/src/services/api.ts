@@ -3,7 +3,9 @@
  * Base URL: http://127.0.0.1:8001
  */
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8001";
+const configuredApiUrl = import.meta.env.VITE_API_BASE_URL as string | undefined;
+const API_HOST = window.location.hostname === "localhost" ? "localhost" : "127.0.0.1";
+const API_BASE_URL = (configuredApiUrl || `http://${API_HOST}:8001`).replace(/\/$/, "");
 
 // Types
 export interface OptimizationRequest {
@@ -12,7 +14,9 @@ export interface OptimizationRequest {
   pt_max_units?: number;
   overload_limit?: number;
   specialization_required?: boolean;
+  consecutive_limit?: number;
   balance_priority?: number;
+  utilization_target?: number;
 }
 
 export interface AllocationDetail {
@@ -50,6 +54,37 @@ export interface OptimizationResponse {
   metrics: Record<string, any>;
 }
 
+export interface QualificationData {
+  id?: number;
+  faculty_id?: number;
+  degree: string;
+  specialization: string;
+  institution: string;
+  year_awarded: number;
+  proficiency_level?: number;
+}
+
+export interface AvailabilityData {
+  id?: number;
+  faculty_id?: number;
+  day_of_week: number;
+  start_time: string;
+  end_time: string;
+  recurring?: boolean;
+}
+
+export interface FacultyCreatePayload {
+  employee_id: string;
+  full_name: string;
+  employment_type: "full-time" | "part-time";
+  tenure_status: string;
+  max_units: number;
+  overload_allowed: number;
+  available: boolean;
+  qualifications: QualificationData[];
+  availability: AvailabilityData[];
+}
+
 export interface FacultyData {
   id: number;
   employee_id: string;
@@ -57,33 +92,17 @@ export interface FacultyData {
   employment_type: "full-time" | "part-time";
   tenure_status: string;
   max_units: number;
-  overload_allowed: boolean;
   available: boolean;
 }
 
-
 export interface FacultyProfileData extends FacultyData {
-  tenure_status: string;
   user_id?: number | null;
   created_at?: string;
-  qualifications: Array<{
-    id: number;
-    faculty_id: number;
-    degree: string;
-    specialization: string;
-    institution: string;
-    year_awarded: number;
-    proficiency_level: number;
-  }>;
-  availability: Array<{
-    id: number;
-    faculty_id: number;
-    day_of_week: number;
-    start_time: string;
-    end_time: string;
-    recurring: boolean;
-  }>;
+  overload_allowed: number | boolean;
+  qualifications: QualificationData[];
+  availability: AvailabilityData[];
 }
+
 export interface PolicyProfile {
   id: number;
   name: string;
@@ -91,7 +110,27 @@ export interface PolicyProfile {
   pt_max_units: number;
   overload_limit: number;
   specialization_required: boolean;
+  consecutive_limit: number;
   balance_priority: number;
+  active: boolean;
+  version: number;
+  created_at: string;
+}
+
+export interface ScenarioRecord {
+  id: number;
+  name: string;
+  configuration: Record<string, unknown>;
+  last_result: Record<string, unknown> | null;
+  last_run_id: string | null;
+  created_by: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ScenarioPayload {
+  name: string;
+  configuration: Record<string, unknown>;
 }
 
 export interface KPIDataPoint {
@@ -163,27 +202,89 @@ export interface KPIHistory {
 }
 
 // Helper function for API calls
+export interface AuthUser {
+  id: number;
+  username: string;
+  email: string;
+  full_name: string;
+  role: string;
+}
+
+interface AuthResponse {
+  authenticated: boolean;
+  csrf_token: string;
+  user: AuthUser;
+}
+
+let csrfToken: string | null = null;
+let cachedUser: AuthUser | null = null;
+
 async function apiCall<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
   const url = `${API_BASE_URL}${endpoint}`;
-  const headers = {
-    "Content-Type": "application/json",
-    ...options.headers,
-  };
+  const headers = new Headers(options.headers);
+  const method = (options.method || "GET").toUpperCase();
+
+  if (options.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  if (!["GET", "HEAD", "OPTIONS"].includes(method) && csrfToken) {
+    headers.set("X-CSRF-Token", csrfToken);
+  }
 
   const response = await fetch(url, {
     ...options,
     headers,
+    credentials: "include",
   });
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
-    throw new Error(error.detail || `API error: ${response.statusText}`);
+    const detail = typeof error.detail === "string"
+      ? error.detail
+      : `API error: ${response.status} ${response.statusText}`;
+    throw new Error(detail);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
   }
 
   return response.json();
+}
+
+export async function login(identity: string, password: string): Promise<AuthUser> {
+  const result = await apiCall<AuthResponse>("/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ identity, password }),
+  });
+
+  csrfToken = result.csrf_token;
+  cachedUser = result.user;
+  return result.user;
+}
+
+export async function getCurrentUser(): Promise<AuthUser> {
+  const result = await apiCall<AuthResponse>("/auth/me");
+  csrfToken = result.csrf_token;
+  cachedUser = result.user;
+  return result.user;
+}
+
+export function getCachedUser(): AuthUser | null {
+  return cachedUser;
+}
+
+export async function logout(): Promise<void> {
+  await apiCall<{ authenticated: boolean }>("/auth/logout", {
+    method: "POST",
+  });
+
+  csrfToken = null;
+  cachedUser = null;
 }
 
 // Health Check
@@ -199,8 +300,38 @@ export async function runOptimization(request: OptimizationRequest) {
   });
 }
 
+export async function simulateOptimization(request: OptimizationRequest) {
+  return apiCall<OptimizationResponse>("/api/workload/simulate", {
+    method: "POST",
+    body: JSON.stringify(request),
+  });
+}
 export async function getPolicyProfiles() {
   return apiCall<PolicyProfile[]>("/api/workload/policy-profiles");
+}
+
+export async function getScenarios() {
+  return apiCall<ScenarioRecord[]>("/api/scenarios/");
+}
+
+export async function createScenario(data: ScenarioPayload) {
+  return apiCall<ScenarioRecord>("/api/scenarios/", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function updateScenario(id: number, data: Partial<ScenarioPayload>) {
+  return apiCall<ScenarioRecord>(`/api/scenarios/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteScenario(id: number) {
+  return apiCall<void>(`/api/scenarios/${id}`, {
+    method: "DELETE",
+  });
 }
 
 export async function getAllocations(runId?: string) {
@@ -212,7 +343,7 @@ export async function updateAllocationStatus(
   allocationId: number,
   status: "pending" | "approved" | "flagged"
 ) {
-  return apiCall(`/api/workload/allocations/${allocationId}/status?status=${status}`, {
+  return apiCall(`/api/workload/allocations/${allocationId}/status?status=${encodeURIComponent(status)}`, {
     method: "PUT",
   });
 }
@@ -226,15 +357,15 @@ export async function getFacultyById(id: number) {
   return apiCall<FacultyProfileData>(`/api/faculty/${id}`);
 }
 
-export async function createFaculty(data: Partial<FacultyData>) {
-  return apiCall<FacultyData>("/api/faculty/", {
+export async function createFaculty(data: FacultyCreatePayload) {
+  return apiCall<FacultyProfileData>("/api/faculty/", {
     method: "POST",
     body: JSON.stringify(data),
   });
 }
 
-export async function updateFaculty(id: number, data: Partial<FacultyData>) {
-  return apiCall<FacultyData>(`/api/faculty/${id}`, {
+export async function updateFaculty(id: number, data: FacultyCreatePayload) {
+  return apiCall<FacultyProfileData>(`/api/faculty/${id}`, {
     method: "PUT",
     body: JSON.stringify(data),
   });
@@ -286,7 +417,7 @@ export async function getWorkloadSummary() {
 }
 
 export async function downloadWorkloadSummary() {
-  const response = await fetch(`${API_BASE_URL}/api/reports/workload-summary.csv`);
+  const response = await fetch(`${API_BASE_URL}/api/reports/workload-summary.csv`, { credentials: "include" });
   if (!response.ok) {
     throw new Error("Failed to download report");
   }

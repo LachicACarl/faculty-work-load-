@@ -1,6 +1,7 @@
 """Import all models to register with SQLAlchemy."""
 from backend_api.models.models import (
     User,
+    UserSession,
     Faculty,
     Qualification,
     Availability,
@@ -8,10 +9,12 @@ from backend_api.models.models import (
     Section,
     WorkloadPolicy,
     Allocation,
+    Scenario,
 )
 
 __all__ = [
     "User",
+    "UserSession",
     "Faculty",
     "Qualification",
     "Availability",
@@ -19,5 +22,7 @@ __all__ = [
     "Section",
     "WorkloadPolicy",
     "Allocation",
+    "Scenario",
 ]
+
 
