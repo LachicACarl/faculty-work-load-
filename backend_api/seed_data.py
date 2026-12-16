@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from backend_api.core.database import SessionLocal, init_db
 from backend_api.models import (
     Faculty, Qualification, Availability,
-    Subject, Section, WorkloadPolicy
+    Subject, Section, WorkloadPolicy, Allocation
 )
 
 
@@ -13,6 +13,7 @@ def seed_demo_data():
     
     try:
         # Clear existing data
+        db.query(Allocation).delete()
         db.query(Section).delete()
         db.query(Subject).delete()
         db.query(Availability).delete()
@@ -28,7 +29,7 @@ def seed_demo_data():
             pt_max_units=12,
             overload_limit=3,
             specialization_required=True,
-            consecutive_limit=2,
+            consecutive_limit=3,
             balance_priority=0.7,
             active=True
         )
@@ -63,6 +64,8 @@ def seed_demo_data():
                 "availability": [
                     {"day_of_week": 1, "start_time": "09:00", "end_time": "13:00"},
                     {"day_of_week": 3, "start_time": "14:00", "end_time": "17:00"},
+                    {"day_of_week": 0, "start_time": "08:00", "end_time": "12:00"},
+                    {"day_of_week": 2, "start_time": "14:00", "end_time": "18:00"},
                 ]
             },
             {
@@ -77,6 +80,7 @@ def seed_demo_data():
                 "availability": [
                     {"day_of_week": 2, "start_time": "18:00", "end_time": "21:00"},
                     {"day_of_week": 4, "start_time": "19:00", "end_time": "22:00"},
+                    {"day_of_week": 1, "start_time": "09:00", "end_time": "13:00"},
                 ]
             },
             {
@@ -91,6 +95,7 @@ def seed_demo_data():
                 "availability": [
                     {"day_of_week": 1, "start_time": "08:00", "end_time": "12:00"},
                     {"day_of_week": 4, "start_time": "14:00", "end_time": "18:00"},
+                    {"day_of_week": 3, "start_time": "14:00", "end_time": "18:00"},
                 ]
             },
         ]
