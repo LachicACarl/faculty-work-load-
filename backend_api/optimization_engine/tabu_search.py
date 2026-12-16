@@ -81,7 +81,8 @@ class TabuSearch:
                     ))
                     break
         
-        # Preserve deterministic ordering and cap neighborhood size.\n        return moves[:50]
+        # Preserve deterministic ordering and cap neighborhood size.
+        return moves[:50]
     
     def apply_move(self, allocations: List[Tuple[int, int]], move: Move) -> List[Tuple[int, int]]:
         """
